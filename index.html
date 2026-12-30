@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlayOS — Мини-игры</title>
+  <style>
+    :root {
+      --bg: #f5f5f7;
+      --surface: #ffffff;
+      --surface-muted: rgba(255, 255, 255, 0.72);
+      --text: #1d1d1f;
+      --text-secondary: #6e6e73;
+      --accent: #0071e3;
+      --accent-hover: #0077ed;
+      --border: rgba(0, 0, 0, 0.08);
+      --border-soft: rgba(0, 0, 0, 0.06);
+      --shadow-card: 0 2px 14px rgba(0, 0, 0, 0.04);
+      --shadow-card-hover: 0 12px 30px rgba(0, 0, 0, 0.08);
+      --radius-card: 24px;
+      --radius-icon: 16px;
+      --radius-pill: 999px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    /* Sticky frosted-glass header */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: saturate(180%) blur(18px);
+      -webkit-backdrop-filter: saturate(180%) blur(18px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 0 20px;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .brand-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      background: linear-gradient(145deg, #1d1d1f, #434348);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+      flex-shrink: 0;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .nav-link,
+    .nav-button {
+      background: none;
+      border: none;
+      padding: 6px 2px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      transition: color 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .nav-link:hover,
+    .nav-button:hover {
+      color: var(--text);
+    }
+
+    /* Main container */
+    .container {
+      width: 100%;
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 0 20px;
+      flex: 1;
+    }
+
+    /* Hero section */
+    .hero {
+      text-align: center;
+      padding: 56px 0 40px;
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 12px;
+      border-radius: var(--radius-pill);
+      background: rgba(0, 0, 0, 0.05);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      margin-bottom: 16px;
+    }
+
+    .hero-title {
+      margin: 0 0 12px;
+      font-size: clamp(32px, 5vw, 48px);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      color: var(--text);
+    }
+
+    .hero-subtitle {
+      margin: 0 0 24px;
+      font-size: clamp(15px, 2vw, 17px);
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 11px 24px;
+      border-radius: var(--radius-pill);
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 600;
+      border: none;
+      box-shadow: 0 4px 14px rgba(0, 113, 227, 0.25);
+      transition: background-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      box-shadow: 0 6px 18px rgba(0, 113, 227, 0.32);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    /* Catalog section */
+    .section {
+      padding: 20px 0 36px;
+      scroll-margin-top: 68px;
+    }
+
+    .section-title {
+      margin: 0 0 18px;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .game-card {
+      background: var(--surface);
+      border-radius: var(--radius-card);
+      border: 1px solid var(--border-soft);
+      box-shadow: var(--shadow-card);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+      transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .game-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-card-hover);
+    }
+
+    .game-card--teaser {
+      background: var(--surface-muted);
+      border: 1px dashed rgba(0, 0, 0, 0.14);
+      box-shadow: none;
+    }
+
+    .game-card--teaser:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.04);
+    }
+
+    .card-top {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .game-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: var(--radius-icon);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .game-icon--space {
+      background: linear-gradient(135deg, #4f46e5, #c026d3);
+      box-shadow: 0 6px 16px rgba(99, 102, 241, 0.28);
+    }
+
+    .game-icon--race {
+      background: linear-gradient(135deg, #f43f5e, #f59e0b);
+      box-shadow: 0 6px 16px rgba(244, 63, 94, 0.28);
+    }
+
+    .game-icon--puzzle {
+      background: linear-gradient(135deg, #10b981, #06b6d4);
+      box-shadow: 0 6px 16px rgba(16, 185, 129, 0.28);
+    }
+
+    .game-icon--muted {
+      background: rgba(0, 0, 0, 0.06);
+      color: var(--text-secondary);
+    }
+
+    .card-header-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .game-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      background: rgba(0, 0, 0, 0.05);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .game-name {
+      margin: 0 0 6px;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--text);
+    }
+
+    .game-desc {
+      margin: 0;
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .card-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      padding: 10px 18px;
+      border-radius: var(--radius-pill);
+      font-size: 13px;
+      font-weight: 600;
+      border: none;
+      transition: background-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .card-btn--active {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .card-btn--active:hover {
+      background: var(--accent-hover);
+    }
+
+    .card-btn--active:active {
+      transform: scale(0.97);
+    }
+
+    .card-btn--disabled {
+      background: rgba(0, 0, 0, 0.06);
+      color: var(--text-secondary);
+      cursor: default;
+      user-select: none;
+    }
+
+    /* About section */
+    .about-card {
+      background: var(--surface);
+      border-radius: var(--radius-card);
+      border: 1px solid var(--border-soft);
+      box-shadow: var(--shadow-card);
+      padding: 24px 28px;
+      display: flex;
+      align-items: flex-start;
+      gap: 18px;
+    }
+
+    .about-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: rgba(0, 0, 0, 0.05);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .about-title {
+      margin: 0 0 6px;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .about-text {
+      margin: 0;
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    /* Footer */
+    .site-footer {
+      margin-top: 28px;
+      border-top: 1px solid var(--border-soft);
+      background: rgba(255, 255, 255, 0.65);
+    }
+
+    .footer-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .footer-link {
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+      transition: color 0.2s ease;
+    }
+
+    .footer-link:hover {
+      color: var(--text);
+    }
+
+    /* Privacy Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(0, 0, 0, 0.36);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-overlay.is-open {
+      display: flex;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border-radius: var(--radius-card);
+      border: 1px solid var(--border-soft);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18);
+      padding: 24px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .modal-close-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-pill);
+      border: none;
+      background: rgba(0, 0, 0, 0.06);
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .modal-close-icon:hover {
+      background: rgba(0, 0, 0, 0.1);
+      color: var(--text);
+    }
+
+    .modal-body {
+      margin: 0 0 20px;
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    /* Responsive breakpoints */
+    @media (max-width: 900px) {
+      .games-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 580px) {
+      .header-inner {
+        padding: 0 14px;
+      }
+
+      .nav-links {
+        gap: 12px;
+      }
+
+      .nav-link,
+      .nav-button {
+        font-size: 12px;
+      }
+
+      .hero {
+        padding: 40px 0 28px;
+      }
+
+      .games-grid {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+
+      .about-card {
+        flex-direction: column;
+        padding: 20px;
+        gap: 12px;
+      }
+
+      .footer-inner {
+        flex-direction: column;
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="site-header" id="top">
+    <div class="header-inner">
+      <a href="#top" class="brand" aria-label="PlayOS">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="6" width="20" height="12" rx="4"></rect>
+            <path d="M6 12h4m-2-2v4m7-2h.01m3-1h.01"></path>
+          </svg>
+        </span>
+        <span>PlayOS</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Основная навигация">
+        <a href="#games" class="nav-link">Игры</a>
+        <a href="#about" class="nav-link">О проекте</a>
+        <button type="button" class="nav-button" data-open-privacy>Конфиденциальность</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="hero-badge">Тестовый проект</div>
+      <h1 class="hero-title">Игры в стиле PlayOS</h1>
+      <p class="hero-subtitle">
+        Небольшая коллекция браузерных мини-игр. Это тестовый проект — если вам понравится, игр станет больше!
+      </p>
+      <a href="#games" class="btn-primary">К играм</a>
+    </section>
+
+    <!-- Game Catalog -->
+    <section class="section" id="games" aria-labelledby="games-heading">
+      <h2 class="section-title" id="games-heading">Игры</h2>
+
+      <div class="games-grid">
+        <!-- Card 1: Space Pulse -->
+        <article class="game-card">
+          <div class="card-top">
+            <div class="card-header-row">
+              <div class="game-icon game-icon--space" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2l3.1 6.9L22 12l-6.9 3.1L12 22l-3.1-6.9L2 12l6.9-3.1L12 2z"></path>
+                </svg>
+              </div>
+              <span class="game-badge">Шутер</span>
+            </div>
+            <div>
+              <h3 class="game-name">Space Pulse</h3>
+              <p class="game-desc">Космический шутер с динамичными волнами и неоновым стилем.</p>
+            </div>
+          </div>
+          <a href="./game1.html" class="card-btn card-btn--active">Играть</a>
+        </article>
+
+        <!-- Card 2: Pixel Formula GP -->
+        <article class="game-card">
+          <div class="card-top">
+            <div class="card-header-row">
+              <div class="game-icon game-icon--race" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 15h16l-2-5H6l-2 5z"></path>
+                  <circle cx="7.5" cy="16.5" r="2"></circle>
+                  <circle cx="16.5" cy="16.5" r="2"></circle>
+                  <path d="M9 10l1.5-3h3L15 10"></path>
+                </svg>
+              </div>
+              <span class="game-badge">Гонки</span>
+            </div>
+            <div>
+              <h3 class="game-name">Pixel Formula GP</h3>
+              <p class="game-desc">Пиксельные гонки Формулы-1 с трассами, кругами и гаражом суперкаров.</p>
+            </div>
+          </div>
+          <a href="./game3.html" class="card-btn card-btn--active">Играть</a>
+        </article>
+
+        <!-- Card 3: Car Park Jam -->
+        <article class="game-card">
+          <div class="card-top">
+            <div class="card-header-row">
+              <div class="game-icon game-icon--puzzle" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="4"></rect>
+                  <path d="M9 17V7h4a3 3 0 0 1 0 6H9"></path>
+                </svg>
+              </div>
+              <span class="game-badge">Головоломки</span>
+            </div>
+            <div>
+              <h3 class="game-name">Car Park Jam</h3>
+              <p class="game-desc">Разрули парковку: сдвигай машины и освободи проезд</p>
+            </div>
+          </div>
+          <a href="./game4.html" class="card-btn card-btn--active">Играть</a>
+        </article>
+
+        <!-- Card 4: Teaser 1 -->
+        <article class="game-card game-card--teaser">
+          <div class="card-top">
+            <div class="game-icon game-icon--muted" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 5v14M5 12h14"></path>
+              </svg>
+            </div>
+            <div>
+              <h3 class="game-name">Скоро...</h3>
+              <p class="game-desc">Новая игра уже в разработке.</p>
+            </div>
+          </div>
+          <span class="card-btn card-btn--disabled" aria-disabled="true">Скоро</span>
+        </article>
+
+        <!-- Card 4: Teaser 2 -->
+        <article class="game-card game-card--teaser">
+          <div class="card-top">
+            <div class="game-icon game-icon--muted" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+              </svg>
+            </div>
+            <div>
+              <h3 class="game-name">Скоро...</h3>
+              <p class="game-desc">Готовим свежую аркаду.</p>
+            </div>
+          </div>
+          <span class="card-btn card-btn--disabled" aria-disabled="true">Скоро</span>
+        </article>
+
+        <!-- Card 5: Teaser 3 -->
+        <article class="game-card game-card--teaser">
+          <div class="card-top">
+            <div class="game-icon game-icon--muted" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="4" width="16" height="16" rx="3"></rect>
+                <circle cx="9" cy="9" r="1.2" fill="currentColor"></circle>
+                <circle cx="15" cy="15" r="1.2" fill="currentColor"></circle>
+              </svg>
+            </div>
+            <div>
+              <h3 class="game-name">Скоро...</h3>
+              <p class="game-desc">Ещё один проект на подходе.</p>
+            </div>
+          </div>
+          <span class="card-btn card-btn--disabled" aria-disabled="true">Скоро</span>
+        </article>
+
+        <!-- Card 6: Teaser 4 -->
+        <article class="game-card game-card--teaser">
+          <div class="card-top">
+            <div class="game-icon game-icon--muted" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"></circle>
+                <path d="M12 7v5l3 2"></path>
+              </svg>
+            </div>
+            <div>
+              <h3 class="game-name">Скоро...</h3>
+              <p class="game-desc">Скоро появится в каталоге.</p>
+            </div>
+          </div>
+          <span class="card-btn card-btn--disabled" aria-disabled="true">Скоро</span>
+        </article>
+      </div>
+    </section>
+
+    <!-- About Section -->
+    <section class="section" id="about" aria-labelledby="about-heading">
+      <div class="about-card">
+        <div class="about-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 11v5m0-8h.01"></path>
+          </svg>
+        </div>
+        <div>
+          <h2 class="about-title" id="about-heading">О проекте</h2>
+          <p class="about-text">
+            PlayOS — это лёгкий тестовый веб-портал с браузерными мини-играми без регистрации и установки. Сайт адаптирован для плавной работы как на компьютере, так и на смартфоне.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>© 2026 PlayOS</span>
+      <button type="button" class="footer-link" data-open-privacy>Конфиденциальность</button>
+    </div>
+  </footer>
+
+  <!-- Privacy Modal -->
+  <div class="modal-overlay" id="privacyModal" role="dialog" aria-modal="true" aria-labelledby="privacyModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title" id="privacyModalTitle">Конфиденциальность</h3>
+        <button type="button" class="modal-close-icon" data-close-privacy aria-label="Закрыть">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6L6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <p class="modal-body">
+        PlayOS не требует регистрации и не собирает личные данные. Сайт создан как тестовый каталог браузерных мини-игр.
+      </p>
+      <div class="modal-footer">
+        <button type="button" class="btn-primary" data-close-privacy>Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vanilla JS -->
+  <script>
+    (function () {
+      // Smooth scroll for anchor links
+      document.querySelectorAll('a[href^="#"]').forEach(function (anchor) {
+        anchor.addEventListener('click', function (e) {
+          var targetId = this.getAttribute('href');
+          if (!targetId || targetId === '#') return;
+          var target = document.querySelector(targetId);
+          if (target) {
+            e.preventDefault();
+            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        });
+      });
+
+      // Privacy modal logic
+      var modal = document.getElementById('privacyModal');
+      var openButtons = document.querySelectorAll('[data-open-privacy]');
+      var closeButtons = document.querySelectorAll('[data-close-privacy]');
+
+      function openModal() {
+        modal.classList.add('is-open');
+      }
+
+      function closeModal() {
+        modal.classList.remove('is-open');
+      }
+
+      openButtons.forEach(function (btn) {
+        btn.addEventListener('click', openModal);
+      });
+
+      closeButtons.forEach(function (btn) {
+        btn.addEventListener('click', closeModal);
+      });
+
+      modal.addEventListener('click', function (e) {
+        if (e.target === modal) {
+          closeModal();
+        }
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && modal.classList.contains('is-open')) {
+          closeModal();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

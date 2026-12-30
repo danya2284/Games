@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Car Park Jam — PlayOS</title>
+  <style>
+    :root {
+      --bg: #f5f5f7;
+      --surface: rgba(255, 255, 255, 0.85);
+      --text: #1d1d1f;
+      --muted: #6e6e73;
+      --accent: #0071e3;
+      --accent-hover: #0077ed;
+      --border: rgba(0, 0, 0, 0.08);
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
+      --radius: 24px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+      overflow-x: hidden;
+    }
+
+    .topbar {
+      width: 100%;
+      max-width: 460px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding: 10px 14px;
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+    }
+
+    .back-btn {
+      text-decoration: none;
+      color: var(--accent);
+      font-weight: 600;
+      font-size: 14px;
+      padding: 6px 10px;
+      border-radius: 10px;
+    }
+
+    .back-btn:hover {
+      background: rgba(0, 113, 227, 0.1);
+    }
+
+    .title-wrap { text-align: center; }
+    .title { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; }
+    .subtitle { font-size: 11px; color: var(--muted); }
+
+    .sound-btn {
+      border: none;
+      background: rgba(0, 0, 0, 0.05);
+      color: var(--text);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 15px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .hud {
+      width: 100%;
+      max-width: 460px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .stat {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+
+    .stat-label { font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+    .stat-value { font-size: 16px; font-weight: 700; }
+
+    .board-shell {
+      width: 100%;
+      max-width: 460px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .hint {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .legend {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .board-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: #2c2c2e;
+      border-radius: 16px;
+      padding: 8px;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    .grid-bg {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      grid-template-rows: repeat(6, 1fr);
+      gap: 4px;
+    }
+
+    .cell {
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 8px;
+    }
+
+    .exit-gate {
+      position: absolute;
+      right: 0;
+      top: calc(8px + (100% - 16px) * (2 / 6));
+      width: 10px;
+      height: calc((100% - 16px) / 6);
+      background: linear-gradient(180deg, #30d158, #28cd41);
+      border-radius: 4px 0 0 4px;
+      box-shadow: 0 0 12px rgba(48, 209, 88, 0.7);
+      z-index: 2;
+    }
+
+    .exit-arrow {
+      position: absolute;
+      right: 14px;
+      top: 41.6%;
+      transform: translateY(-50%);
+      color: rgba(48, 209, 88, 0.9);
+      font-size: 14px;
+      font-weight: 800;
+      pointer-events: none;
+      animation: pulse 1.2s infinite ease-in-out;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.45; transform: translate(0, -50%); }
+      50% { opacity: 1; transform: translate(4px, -50%); }
+    }
+
+    .cars-layer {
+      position: absolute;
+      inset: 8px;
+      z-index: 3;
+    }
+
+    .car {
+      position: absolute;
+      cursor: grab;
+      padding: 4px;
+      transition: left 0.16s ease, top 0.16s ease;
+    }
+
+    .car:active { cursor: grabbing; }
+    .car.dragging { transition: none; z-index: 10; }
+    .car.escaping { transition: left 0.45s cubic-bezier(0.4, 0, 1, 1); z-index: 12; }
+
+    .vehicle {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.36);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    /* Грузовик — визуально шире и массивнее за счёт выноса и кузова */
+    .car[data-kind="truck"] .vehicle {
+      border-radius: 8px;
+      border-width: 2px;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.48);
+    }
+
+    .truck-cab {
+      position: absolute;
+      background: rgba(15, 23, 42, 0.32);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 6px;
+    }
+
+    .truck-cargo {
+      position: absolute;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px dashed rgba(255, 255, 255, 0.35);
+      border-radius: 5px;
+    }
+
+    /* Седан */
+    .car-cabin {
+      position: absolute;
+      background: rgba(20, 24, 31, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 7px;
+    }
+
+    /* Лимузин — длинный с полосой и окнами */
+    .limo-stripe {
+      position: absolute;
+      background: rgba(255, 255, 255, 0.45);
+      border-radius: 999px;
+    }
+
+    /* Фары */
+    .headlight {
+      position: absolute;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #fff3b0;
+      box-shadow: 0 0 6px #ffe066;
+    }
+
+    .exit-tag {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+      color: #fff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+      pointer-events: none;
+    }
+
+    .controls {
+      width: 100%;
+      max-width: 460px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+
+    .overlay.show { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 340px;
+      background: #fff;
+      border-radius: 24px;
+      padding: 24px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
+    }
+
+    .modal .btn { width: 100%; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="back-btn" href="./index.html">← PlayOS</a>
+    <div class="title-wrap">
+      <div class="title">Car Park Jam</div>
+      <div class="subtitle">Разрули парковку</div>
+    </div>
+    <button class="sound-btn" id="soundBtn" title="Звук">🔊</button>
+  </header>
+
+  <section class="hud">
+    <div class="stat">
+      <div class="stat-label">Уровень</div>
+      <div class="stat-value" id="levelVal">1 / 4</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Ходы</div>
+      <div class="stat-value" id="movesVal">0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Рекорд</div>
+      <div class="stat-value" id="bestVal">—</div>
+    </div>
+  </section>
+
+  <main class="board-shell">
+    <div class="hint">Выведи <b>красный спорткар</b> к зелёному выезду справа →</div>
+    <div class="legend">
+      <span>🚗 Седан</span>
+      <span>limo: 🎩 Лимузин</span>
+      <span>🚚 Грузовик</span>
+    </div>
+    <div class="board-wrap" id="boardWrap">
+      <div class="grid-bg" id="gridBg"></div>
+      <div class="exit-gate"></div>
+      <div class="cars-layer" id="carsLayer">
+        <div class="exit-arrow">→</div>
+      </div>
+    </div>
+  </main>
+
+  <div class="controls">
+    <button class="btn btn-secondary" id="undoBtn">↩ Назад</button>
+    <button class="btn btn-secondary" id="resetBtn">↻ Заново</button>
+  </div>
+
+  <div class="overlay" id="winOverlay">
+    <div class="modal">
+      <div style="font-size:40px;margin-bottom:8px;">🏁</div>
+      <h2 id="winTitle" style="margin:0 0 6px;font-size:22px;">Уровень пройден!</h2>
+      <p id="winText" style="margin:0 0 18px;color:#6e6e73;font-size:14px;">Отлично!</p>
+      <button class="btn btn-primary" id="nextLevelBtn">Следующий уровень</button>
+    </div>
+  </div>
+
+  <script>
+    const GRID = 6;
+    const STORAGE_KEY = "playos_carpark_best_v1";
+
+    // kind: "sedan" (2), "limo" (3), "truck" (2 или 3 с кабиной и кузовом)
+    const LEVELS = [
+      {
+        cars: [
+          { id: "target", x: 1, y: 2, len: 2, dir: "h", kind: "sedan", color: "linear-gradient(135deg,#ff453a,#c40014)", target: true },
+          { id: "c1", x: 3, y: 1, len: 3, dir: "v", kind: "limo", color: "linear-gradient(135deg,#3a3a3c,#141416)" },
+          { id: "c2", x: 0, y: 0, len: 2, dir: "h", kind: "sedan", color: "linear-gradient(135deg,#30d158,#1b8f3b)" },
+          { id: "c3", x: 0, y: 3, len: 2, dir: "v", kind: "truck", color: "linear-gradient(135deg,#ff9f0a,#b86600)" },
+          { id: "c4", x: 2, y: 4, len: 2, dir: "h", kind: "sedan", color: "linear-gradient(135deg,#64d2ff,#0077b6)" }
+        ]
+      },
+      {
+        cars: [
+          { id: "target", x: 0, y: 2, len: 2, dir: "h", kind: "sedan", color: "linear-gradient(135deg,#ff453a,#c40014)", target: true },
+          { id: "c1", x: 2, y: 1, len: 2, dir: "v", kind: "sedan", color: "linear-gradient(135deg,#0a84ff,#004bb5)" },
+          { id: "c2", x: 3, y: 0, len: 3, dir: "v", kind: "limo", color: "linear-gradient(135deg,#48484a,#1c1c1e)" },
+          { id: "c3", x: 2, y: 3, len: 2, dir: "h", kind: "truck", color: "linear-gradient(135deg,#ff9f0a,#b86600)" },
+          { id: "c4", x: 4, y: 3, len: 2, dir: "v", kind: "sedan", color: "linear-gradient(135deg,#30d158,#1b8f3b)" },
+          { id: "c5", x: 0, y: 4, len: 2, dir: "h", kind: "sedan", color: "linear-gradient(135deg,#bf5af2,#73279c)" }
+        ]
+      },
+      {
+        cars: [
+          { id: "target", x: 1, y: 2, len: 2, dir: "h", kind: "sedan", color: "linear-gradient(135deg,#ff453a,#c40014)", target: true },
+          { id: "c1", x: 0, y: 0, len: 3, dir: "v", kind: "limo", color: "linear-gradient(135deg,#3a3a3c,#141416)" },
+          { id: "c2", x: 1, y: 0, len: 2, dir: "h", kind: "sedan", color: "linear-gradient(135deg,#30d158,#1b8f3b)" },
+          { id: "c3", x: 3, y: 1, len: 2, dir: "v", kind: "truck", color: "linear-gradient(135deg,#ff9f0a,#b86600)" },
+          { id: "c4", x: 4, y: 0, len: 3, dir: "v", kind: "limo", color: "linear-gradient(135deg,#5e5ce6,#2c2a8a)" },
+          { id: "c5", x: 2, y: 3, len: 3, dir: "h", kind: "truck", color: "linear-gradient(135deg,#0a84ff,#004bb5)" },
+          { id: "c6", x: 0, y: 4, len: 2, dir: "v", kind: "sedan", color: "linear-gradient(135deg,#64d2ff,#0077b6)" }
+        ]
+      },
+      {
+        cars: [
+          { id: "target", x: 0, y: 2, len: 2, dir: "h", kind: "sedan", color: "linear-gradient(135deg,#ff453a,#c40014)", target: true },
+          { id: "c1", x: 2, y: 0, len: 3, dir: "v", kind: "limo", color: "linear-gradient(135deg,#3a3a3c,#141416)" },
+          { id: "c2", x: 3, y: 0, len: 2, dir: "h", kind: "truck", color: "linear-gradient(135deg,#ff9f0a,#b86600)" },
+          { id: "c3", x: 5, y: 0, len: 3, dir: "v", kind: "limo", color: "linear-gradient(135deg,#5e5ce6,#2c2a8a)" },
+          { id: "c4", x: 3, y: 2, len: 2, dir: "v", kind: "sedan", color: "linear-gradient(135deg,#30d158,#1b8f3b)" },
+          { id: "c5", x: 0, y: 3, len: 2, dir: "h", kind: "sedan", color: "linear-gradient(135deg,#bf5af2,#73279c)" },
+          { id: "c6", x: 2, y: 4, len: 3, dir: "h", kind: "truck", color: "linear-gradient(135deg,#0a84ff,#004bb5)" },
+          { id: "c7", x: 0, y: 4, len: 2, dir: "v", kind: "sedan", color: "linear-gradient(135deg,#64d2ff,#0077b6)" }
+        ]
+      }
+    ];
+
+    let levelIndex = 0;
+    let cars = [];
+    let history = [];
+    let moves = 0;
+    let soundOn = true;
+    let locked = false;
+    let audioCtx = null;
+
+    const gridBg = document.getElementById("gridBg");
+    const carsLayer = document.getElementById("carsLayer");
+    const levelVal = document.getElementById("levelVal");
+    const movesVal = document.getElementById("movesVal");
+    const bestVal = document.getElementById("bestVal");
+    const winOverlay = document.getElementById("winOverlay");
+    const winTitle = document.getElementById("winTitle");
+    const winText = document.getElementById("winText");
+    const nextLevelBtn = document.getElementById("nextLevelBtn");
+
+    for (let i = 0; i < GRID * GRID; i++) {
+      const cell = document.createElement("div");
+      cell.className = "cell";
+      gridBg.appendChild(cell);
+    }
+
+    function playTone(freq = 320, dur = 0.06) {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur);
+      } catch (e) {}
+    }
+
+    function getBestScores() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); }
+      catch { return {}; }
+    }
+
+    function saveBestScore(lvl, val) {
+      const best = getBestScores();
+      if (!best[lvl] || val < best[lvl]) {
+        best[lvl] = val;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(best));
+      }
+    }
+
+    function updateHUD() {
+      levelVal.textContent = `${levelIndex + 1} / ${LEVELS.length}`;
+      movesVal.textContent = moves;
+      const best = getBestScores()[levelIndex];
+      bestVal.textContent = best ? best : "—";
+    }
+
+    function loadLevel(idx) {
+      levelIndex = idx;
+      cars = LEVELS[idx].cars.map(c => ({ ...c }));
+      history = [];
+      moves = 0;
+      locked = false;
+      winOverlay.classList.remove("show");
+      updateHUD();
+      renderCars();
+    }
+
+    function isOccupied(gx, gy, ignoreId) {
+      return cars.some(c => {
+        if (c.id === ignoreId) return false;
+        for (let i = 0; i < c.len; i++) {
+          const cx = c.dir === "h" ? c.x + i : c.x;
+          const cy = c.dir === "v" ? c.y + i : c.y;
+          if (cx === gx && cy === gy) return true;
+        }
+        return false;
+      });
+    }
+
+    function getMoveBounds(car) {
+      let min = car.dir === "h" ? car.x : car.y;
+      let max = min;
+      while (min > 0) {
+        const nx = car.dir === "h" ? min - 1 : car.x;
+        const ny = car.dir === "v" ? min - 1 : car.y;
+        if (isOccupied(nx, ny, car.id)) break;
+        min--;
+      }
+      while (max + car.len < GRID) {
+        const nx = car.dir === "h" ? max + car.len : car.x;
+        const ny = car.dir === "v" ? max + car.len : car.y;
+        if (isOccupied(nx, ny, car.id)) break;
+        max++;
+      }
+      return { min, max };
+    }
+
+    function buildVehicleDetails(vehicle, car) {
+      const h = car.dir === "h";
+
+      if (car.kind === "truck") {
+        const cargo = document.createElement("div");
+        cargo.className = "truck-cargo";
+        const cab = document.createElement("div");
+        cab.className = "truck-cab";
+
+        if (h) {
+          cargo.style.cssText = "left:6%;top:10%;width:60%;height:80%;";
+          cab.style.cssText = "right:5%;top:13%;width:26%;height:74%;";
+        } else {
+          cargo.style.cssText = "left:10%;top:6%;width:80%;height:60%;";
+          cab.style.cssText = "left:13%;bottom:5%;width:74%;height:26%;";
+        }
+        vehicle.append(cargo, cab);
+      } else if (car.kind === "limo") {
+        const stripe = document.createElement("div");
+        stripe.className = "limo-stripe";
+        if (h) stripe.style.cssText = "left:10%;right:10%;top:46%;height:8%;";
+        else stripe.style.cssText = "top:10%;bottom:10%;left:46%;width:8%;";
+        vehicle.appendChild(stripe);
+
+        const cabin = document.createElement("div");
+        cabin.className = "car-cabin";
+        if (h) cabin.style.cssText = "left:18%;right:18%;top:22%;height:56%;";
+        else cabin.style.cssText = "top:18%;bottom:18%;left:22%;width:56%;";
+        vehicle.appendChild(cabin);
+      } else {
+        const cabin = document.createElement("div");
+        cabin.className = "car-cabin";
+        if (h) cabin.style.cssText = "left:24%;right:24%;top:22%;height:56%;";
+        else cabin.style.cssText = "top:24%;bottom:24%;left:22%;width:56%;";
+        vehicle.appendChild(cabin);
+      }
+
+      // Фары спереди
+      const l1 = document.createElement("div");
+      const l2 = document.createElement("div");
+      l1.className = "headlight";
+      l2.className = "headlight";
+      if (h) {
+        l1.style.cssText = "right:4px;top:18%;";
+        l2.style.cssText = "right:4px;bottom:18%;";
+      } else {
+        l1.style.cssText = "bottom:4px;left:18%;";
+        l2.style.cssText = "bottom:4px;right:18%;";
+      }
+      vehicle.append(l1, l2);
+
+      if (car.target) {
+        const tag = document.createElement("div");
+        tag.className = "exit-tag";
+        tag.textContent = "EXIT →";
+        vehicle.appendChild(tag);
+      }
+    }
+
+    function renderCars() {
+      carsLayer.querySelectorAll(".car").forEach(el => el.remove());
+      const unit = 100 / GRID;
+
+      cars.forEach(car => {
+        const el = document.createElement("div");
+        el.className = "car";
+        el.dataset.id = car.id;
+        el.dataset.kind = car.kind;
+
+        el.style.left = `${car.x * unit}%`;
+        el.style.top = `${car.y * unit}%`;
+        el.style.width = `${(car.dir === "h" ? car.len : 1) * unit}%`;
+        el.style.height = `${(car.dir === "v" ? car.len : 1) * unit}%`;
+
+        const vehicle = document.createElement("div");
+        vehicle.className = "vehicle";
+        vehicle.style.background = car.color;
+        buildVehicleDetails(vehicle, car);
+
+        el.appendChild(vehicle);
+        attachDrag(el, car);
+        carsLayer.appendChild(el);
+      });
+    }
+
+    function attachDrag(el, car) {
+      let startX = 0, startY = 0, startPos = 0;
+      let bounds = { min: 0, max: 0 };
+      let dragging = false;
+
+      const onDown = (e) => {
+        if (locked) return;
+        e.preventDefault();
+        dragging = true;
+        el.classList.add("dragging");
+        const pt = e.touches ? e.touches[0] : e;
+        startX = pt.clientX;
+        startY = pt.clientY;
+        startPos = car.dir === "h" ? car.x : car.y;
+        bounds = getMoveBounds(car);
+        el.setPointerCapture?.(e.pointerId);
+      };
+
+      const onMove = (e) => {
+        if (!dragging) return;
+        const pt = e.touches ? e.touches[0] : e;
+        const cellPx = carsLayer.getBoundingClientRect().width / GRID;
+        const deltaPx = car.dir === "h" ? (pt.clientX - startX) : (pt.clientY - startY);
+        const clamped = Math.max(bounds.min, Math.min(bounds.max, startPos + deltaPx / cellPx));
+        if (car.dir === "h") el.style.left = `${(clamped / GRID) * 100}%`;
+        else el.style.top = `${(clamped / GRID) * 100}%`;
+      };
+
+      const onUp = () => {
+        if (!dragging) return;
+        dragging = false;
+        el.classList.remove("dragging");
+        const currentPct = parseFloat(car.dir === "h" ? el.style.left : el.style.top);
+        const snapped = Math.round((currentPct / 100) * GRID);
+        const finalPos = Math.max(bounds.min, Math.min(bounds.max, snapped));
+
+        if (finalPos !== startPos) {
+          history.push(cars.map(c => ({ ...c })));
+          if (car.dir === "h") car.x = finalPos;
+          else car.y = finalPos;
+          moves++;
+          playTone(380, 0.05);
+          updateHUD();
+        }
+
+        const unit = 100 / GRID;
+        el.style.left = `${car.x * unit}%`;
+        el.style.top = `${car.y * unit}%`;
+
+        if (car.target && car.x + car.len >= GRID) {
+          locked = true;
+          playTone(659, 0.14);
+          el.classList.add("escaping");
+          el.style.left = "110%";
+          saveBestScore(levelIndex, moves);
+          updateHUD();
+          setTimeout(() => {
+            const isLast = levelIndex === LEVELS.length - 1;
+            winTitle.textContent = isLast ? "Все уровни пройдены!" : "Уровень пройден!";
+            winText.textContent = `Парковка свободна за ${moves} ход(ов).`;
+            nextLevelBtn.textContent = isLast ? "Начать сначала" : "Следующий уровень";
+            winOverlay.classList.add("show");
+          }, 480);
+        }
+      };
+
+      el.addEventListener("pointerdown", onDown);
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+      window.addEventListener("pointercancel", onUp);
+    }
+
+    document.getElementById("undoBtn").addEventListener("click", () => {
+      if (locked || history.length === 0) return;
+      cars = history.pop();
+      moves = Math.max(0, moves - 1);
+      updateHUD();
+      renderCars();
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => loadLevel(levelIndex));
+    document.getElementById("soundBtn").addEventListener("click", (e) => {
+      soundOn = !soundOn;
+      e.target.textContent = soundOn ? "🔊" : "🔇";
+    });
+    nextLevelBtn.addEventListener("click", () => loadLevel((levelIndex + 1) % LEVELS.length));
+
+    loadLevel(0);
+  </script>
+</body>
+</html>
